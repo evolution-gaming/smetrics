@@ -59,23 +59,29 @@ object Prometheus { prometheus =>
 
   def apply[F[_]: Sync](collectorRegistry: PrometheusRegistry): Prometheus[F] =
     new Prometheus[F] {
-
       override val registry: CollectorRegistry[F] = CollectorRegistryPrometheus(collectorRegistry)
 
       override val write004: F[String] =
-        write(PrometheusTextFormatWriter.builder().setIncludeCreatedTimestamps(false).build())
+        write(Formats.text004)
 
       override val writeOpenMetrics200: F[String] =
-        write(
+        write(Formats.openMetrics200)
+
+      override val writeProtobuf: F[Array[Byte]] =
+        writeBytes(Formats.protobuf)
+
+      private object Formats {
+        val text004: PrometheusTextFormatWriter =
+          PrometheusTextFormatWriter.builder().setIncludeCreatedTimestamps(false).build()
+        val openMetrics200: OpenMetrics2TextFormatWriter =
           OpenMetrics2TextFormatWriter
             .builder()
             .setOpenMetrics2Properties(OpenMetrics2Properties.builder().nativeHistograms(true).build())
             .setCreatedTimestampsEnabled(false)
-            .build(),
-        )
-
-      override val writeProtobuf: F[Array[Byte]] =
-        writeBytes(new PrometheusProtobufWriter())
+            .build()
+        val protobuf: PrometheusProtobufWriter =
+          new PrometheusProtobufWriter()
+      }
 
       private def write(formatWriter: ExpositionFormatWriter): F[String] =
         writeBytes(formatWriter).map { new String(_, StandardCharsets.UTF_8) }
