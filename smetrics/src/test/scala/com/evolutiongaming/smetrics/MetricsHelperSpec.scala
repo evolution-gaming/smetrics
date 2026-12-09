@@ -4,6 +4,8 @@ import com.evolutiongaming.smetrics.MetricsHelper.*
 import org.scalatest.funsuite.AnyFunSuite
 import org.scalatest.matchers.should.Matchers
 
+import scala.concurrent.duration.DurationInt
+
 class MetricsHelperSpec extends AnyFunSuite with Matchers {
 
   test("nanosToSeconds") {
@@ -16,5 +18,10 @@ class MetricsHelperSpec extends AnyFunSuite with Matchers {
 
   test("millisToSeconds") {
     1000.millisToSeconds shouldEqual 1
+  }
+
+  test("asSeconds") {
+    1000.millis.asSeconds shouldEqual 1d
+    1234.millis.asSeconds shouldEqual 1.234d
   }
 }
