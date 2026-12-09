@@ -48,6 +48,12 @@ trait Prometheus[F[_]] {
    *   [[https://prometheus.io/docs/specs/native_histograms/]]
    */
   def writeProtobuf: F[Array[Byte]]
+
+  /**
+   * Same metrics as [[writeProtobuf]], expanded to human-readable protobuf text format, for
+   * debugging. Not meant to be scraped!
+   */
+  def debugProtobuf: F[String]
 }
 
 object Prometheus { prometheus =>
@@ -69,6 +75,9 @@ object Prometheus { prometheus =>
 
       override val writeProtobuf: F[Array[Byte]] =
         writeBytes(Formats.protobuf)
+
+      override val debugProtobuf: F[String] =
+        Sync[F].blocking(Formats.protobuf.toDebugString(collectorRegistry.scrape()))
 
       private object Formats {
         val text004: PrometheusTextFormatWriter =
@@ -111,6 +120,8 @@ object Prometheus { prometheus =>
           override def writeOpenMetrics200: F[String] = prometheus.writeOpenMetrics200
 
           override def writeProtobuf: F[Array[Byte]] = prometheus.writeProtobuf
+
+          override def debugProtobuf: F[String] = prometheus.debugProtobuf
         }
       }
 

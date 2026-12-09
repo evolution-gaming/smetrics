@@ -69,6 +69,7 @@ ThisBuild / mimaBinaryIssueFilters ++= Seq(
 //  ProblemFilters.exclude[ReversedMissingMethodProblem]("com.evolutiongaming.smetrics.CollectorRegistry.info"),
   ProblemFilters.exclude[ReversedMissingMethodProblem]("com.evolutiongaming.smetrics.Prometheus.writeOpenMetrics200"),
   ProblemFilters.exclude[ReversedMissingMethodProblem]("com.evolutiongaming.smetrics.Prometheus.writeProtobuf"),
+  ProblemFilters.exclude[ReversedMissingMethodProblem]("com.evolutiongaming.smetrics.Prometheus.debugProtobuf"),
 )
 
 ThisBuild / libraryDependencySchemes ++= Seq(
