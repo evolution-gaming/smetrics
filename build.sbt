@@ -68,6 +68,7 @@ ThisBuild / mimaBinaryIssueFilters ++= Seq(
   // add mima check exceptions here, like:
 //  ProblemFilters.exclude[ReversedMissingMethodProblem]("com.evolutiongaming.smetrics.CollectorRegistry.info"),
   ProblemFilters.exclude[ReversedMissingMethodProblem]("com.evolutiongaming.smetrics.Prometheus.writeNativeHistograms"),
+  ProblemFilters.exclude[ReversedMissingMethodProblem]("com.evolutiongaming.smetrics.Prometheus.writeProtobuf"),
 )
 
 ThisBuild / libraryDependencySchemes ++= Seq(
@@ -126,6 +127,7 @@ lazy val prometheus_v1 = project
     libraryDependencies ++= Seq(
       Dependencies.PrometheusV1.core,
       Dependencies.PrometheusV1.formats,
+      Dependencies.PrometheusV1.protobufFormats,
       scalatest % Test,
     ),
   )

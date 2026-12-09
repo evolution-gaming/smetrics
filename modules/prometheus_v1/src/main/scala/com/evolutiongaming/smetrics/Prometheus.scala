@@ -6,6 +6,7 @@ import io.prometheus.metrics.config.OpenMetrics2Properties
 import io.prometheus.metrics.expositionformats.{
   ExpositionFormatWriter,
   OpenMetrics2TextFormatWriter,
+  PrometheusProtobufWriter,
   PrometheusTextFormatWriter,
 }
 import io.prometheus.metrics.model.registry.PrometheusRegistry
@@ -33,9 +34,28 @@ trait Prometheus[F[_]] {
    *   [[https://prometheus.io/docs/specs/native_histograms/]]
    */
   def writeNativeHistograms: F[String]
+
+  /**
+   * Metrics in Prometheus protobuf format, histograms are written as native histograms (with
+   * classic buckets included, when present).
+   *
+   * This is the format Prometheus prefers when scraping native histograms. The output should be
+   * served with the
+   * `application/vnd.google.protobuf; proto=io.prometheus.client.MetricFamily; encoding=delimited`
+   * content type, see [[Prometheus.ProtobufContentType]].
+   *
+   * @see
+   *   [[https://prometheus.io/docs/specs/native_histograms/]]
+   */
+  def writeProtobuf: F[Array[Byte]]
 }
 
 object Prometheus { prometheus =>
+
+  /**
+   * Content type of [[Prometheus.writeProtobuf]] output
+   */
+  val ProtobufContentType: String = PrometheusProtobufWriter.CONTENT_TYPE
 
   def apply[F[_]: Sync](collectorRegistry: PrometheusRegistry): Prometheus[F] =
     new Prometheus[F] {
@@ -54,11 +74,18 @@ object Prometheus { prometheus =>
             .build(),
         )
 
-      private def write(formatWriter: ExpositionFormatWriter): F[String] = Sync[F].blocking {
-        val out = new ByteArrayOutputStream()
-        formatWriter.write(out, collectorRegistry.scrape())
-        out.toString(StandardCharsets.UTF_8)
-      }
+      override val writeProtobuf: F[Array[Byte]] =
+        writeBytes(new PrometheusProtobufWriter())
+
+      private def write(formatWriter: ExpositionFormatWriter): F[String] =
+        writeBytes(formatWriter).map { new String(_, StandardCharsets.UTF_8) }
+
+      private def writeBytes(formatWriter: ExpositionFormatWriter): F[Array[Byte]] =
+        Sync[F].blocking {
+          val out = new ByteArrayOutputStream()
+          formatWriter.write(out, collectorRegistry.scrape())
+          out.toByteArray
+        }
     }
 
   def default[F[_]: Sync]: Prometheus[F] = apply(PrometheusRegistry.defaultRegistry)
@@ -76,6 +103,8 @@ object Prometheus { prometheus =>
           override def write004: F[String] = prometheus.write004
 
           override def writeNativeHistograms: F[String] = prometheus.writeNativeHistograms
+
+          override def writeProtobuf: F[Array[Byte]] = prometheus.writeProtobuf
         }
       }
 
