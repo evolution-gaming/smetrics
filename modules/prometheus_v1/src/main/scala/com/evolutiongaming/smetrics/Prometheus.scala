@@ -33,7 +33,7 @@ trait Prometheus[F[_]] {
    * @see
    *   [[https://prometheus.io/docs/specs/native_histograms/]]
    */
-  def writeNativeHistograms: F[String]
+  def writeOpenMetrics200: F[String]
 
   /**
    * Metrics in Prometheus protobuf format, histograms are written as native histograms (with
@@ -65,7 +65,7 @@ object Prometheus { prometheus =>
       override val write004: F[String] =
         write(PrometheusTextFormatWriter.builder().setIncludeCreatedTimestamps(false).build())
 
-      override val writeNativeHistograms: F[String] =
+      override val writeOpenMetrics200: F[String] =
         write(
           OpenMetrics2TextFormatWriter
             .builder()
@@ -102,7 +102,7 @@ object Prometheus { prometheus =>
 
           override def write004: F[String] = prometheus.write004
 
-          override def writeNativeHistograms: F[String] = prometheus.writeNativeHistograms
+          override def writeOpenMetrics200: F[String] = prometheus.writeOpenMetrics200
 
           override def writeProtobuf: F[Array[Byte]] = prometheus.writeProtobuf
         }

@@ -67,7 +67,7 @@ lazy val commonSettings = Seq(
 ThisBuild / mimaBinaryIssueFilters ++= Seq(
   // add mima check exceptions here, like:
 //  ProblemFilters.exclude[ReversedMissingMethodProblem]("com.evolutiongaming.smetrics.CollectorRegistry.info"),
-  ProblemFilters.exclude[ReversedMissingMethodProblem]("com.evolutiongaming.smetrics.Prometheus.writeNativeHistograms"),
+  ProblemFilters.exclude[ReversedMissingMethodProblem]("com.evolutiongaming.smetrics.Prometheus.writeOpenMetrics200"),
   ProblemFilters.exclude[ReversedMissingMethodProblem]("com.evolutiongaming.smetrics.Prometheus.writeProtobuf"),
 )
 
