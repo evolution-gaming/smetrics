@@ -67,6 +67,9 @@ lazy val commonSettings = Seq(
 ThisBuild / mimaBinaryIssueFilters ++= Seq(
   // add mima check exceptions here, like:
 //  ProblemFilters.exclude[ReversedMissingMethodProblem]("com.evolutiongaming.smetrics.CollectorRegistry.info"),
+  ProblemFilters.exclude[ReversedMissingMethodProblem]("com.evolutiongaming.smetrics.Prometheus.writeOpenMetrics200"),
+  ProblemFilters.exclude[ReversedMissingMethodProblem]("com.evolutiongaming.smetrics.Prometheus.writeProtobuf"),
+  ProblemFilters.exclude[ReversedMissingMethodProblem]("com.evolutiongaming.smetrics.Prometheus.debugProtobuf"),
 )
 
 ThisBuild / libraryDependencySchemes ++= Seq(
@@ -85,7 +88,7 @@ lazy val root = project
   .settings(alias)
   .settings(
     publish / skip := true,
-    name := "smetrics-parent",
+    name := "smetrics ", // extra space to not collide with main module and for nicer name in IDE
   )
   .aggregate(smetrics, prometheus, http4s, doobie, prometheus_v1, logback, sttp3, sttp4, threads)
 
@@ -125,6 +128,7 @@ lazy val prometheus_v1 = project
     libraryDependencies ++= Seq(
       Dependencies.PrometheusV1.core,
       Dependencies.PrometheusV1.formats,
+      Dependencies.PrometheusV1.protobufFormats,
       scalatest % Test,
     ),
   )
