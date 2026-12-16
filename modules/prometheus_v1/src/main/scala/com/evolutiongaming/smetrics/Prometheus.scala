@@ -26,9 +26,9 @@ import java.nio.charset.StandardCharsets
  *
  * {{{
  *   `Accept` matches {
- *     case `application/vnd.google.protobuf;proto=io.prometheus.client.MetricFamily;encoding=delimited)` =>
+ *     case `application/vnd.google.protobuf;proto=io.prometheus.client.MetricFamily;encoding=delimited` =>
  *       // PrometheusProtobufWriter.CONTENT_TYPE
- *       set(`ContentType: application/openmetrics-text; version=1.0.0; charset=utf-8`)
+ *       set(`ContentType: application/vnd.google.protobuf; proto=io.prometheus.client.MetricFamily; encoding=delimited`)
  *       writeProtobuf
  *     case `application/openmetrics-text;version=2.0.0` =>
  *       // OpenMetrics2TextFormatWriter.CONTENT_TYPE
@@ -40,7 +40,7 @@ import java.nio.charset.StandardCharsets
  *       writeOpenMetrics100
  *     case _ => // same as with `text/plain;version=0.0.4`
  *       // PrometheusTextFormatWriter.CONTENT_TYPE
- *       set(`ContentType: text/plain; version=0.0.4; charset=utf-8"`)
+ *       set(`ContentType: text/plain; version=0.0.4; charset=utf-8`)
  *       write004
  * }}}
  *
