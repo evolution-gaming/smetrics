@@ -22,6 +22,7 @@ object Dependencies {
     private val version = "1.10.0"
     val core = "io.prometheus" % "prometheus-metrics-core" % version
     val formats = "io.prometheus" % "prometheus-metrics-exposition-textformats" % version
+    val protobufFormats = "io.prometheus" % "prometheus-metrics-exposition-formats" % version
   }
 
   object Logback {
