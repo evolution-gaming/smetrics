@@ -15,17 +15,56 @@ import io.prometheus.metrics.model.registry.PrometheusRegistry
 import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets
 
+/**
+ * Provides support for different ways how metrics can be served to Prometheus scarper.
+ *
+ * Prometheus sets the HTTP header(s) which protocol it expects in result (configurable with
+ * `scrape_protocols`).
+ *
+ * When implementing `/metrics` like endpoint, the handler must match the `Accept` header and use
+ * corresponding writer in following order (pseudocode):
+ *
+ * {{{
+ *   `Accept` matches {
+ *     case `application/vnd.google.protobuf;proto=io.prometheus.client.MetricFamily;encoding=delimited)` =>
+ *       // PrometheusProtobufWriter.CONTENT_TYPE
+ *       set(`ContentType: application/openmetrics-text; version=1.0.0; charset=utf-8`)
+ *       writeProtobuf
+ *     case `application/openmetrics-text;version=2.0.0` =>
+ *       // OpenMetrics2TextFormatWriter.CONTENT_TYPE
+ *       set(`ContentType: application/openmetrics-text; version=2.0.0; charset=utf-8`)
+ *       writeOpenMetrics200
+ *     case `application/openmetrics-text;version=1.0.0` =>
+ *       // OpenMetricsTextFormatWriter.CONTENT_TYPE
+ *       set(`ContentType: application/openmetrics-text; version=1.0.0; charset=utf-8`)
+ *       writeOpenMetrics100
+ *     case _ => // same as with `text/plain;version=0.0.4`
+ *       // PrometheusTextFormatWriter.CONTENT_TYPE
+ *       set(`ContentType: text/plain; version=0.0.4; charset=utf-8"`)
+ *       write004
+ * }}}
+ *
+ * *N.B.* Only [[writeProtobuf]] and [[writeOpenMetrics200]] expose native histograms!
+ */
 trait Prometheus[F[_]] {
 
   def registry: CollectorRegistry[F]
 
   /**
-   * Metrics in Prometheus text format 0.0.4, histograms are written with classic buckets only
+   * Metrics in Prometheus text format 0.0.4, histograms are written with classic buckets only.
+   *
+   * Serve it when the scrape request's `Accept` header is absent or asks for
+   * `text/plain;version=0.0.4`, and as the fallback when it asks for nothing else this trait
+   * supports. The output should be served with the `text/plain; version=0.0.4; charset=utf-8`
+   * content type.
    */
   def write004: F[String]
 
   /**
    * Metrics in OpenMetrics 1.0 text format, histograms are written with classic buckets only.
+   *
+   * Serve it when the scrape request's `Accept` header asks for
+   * `application/openmetrics-text;version=1.0.0`.
    *
    * The output should be served with the
    * `application/openmetrics-text; version=1.0.0; charset=utf-8` content type.
@@ -35,6 +74,10 @@ trait Prometheus[F[_]] {
   /**
    * Metrics in OpenMetrics 2.0 text format, histograms are written as native histograms (with
    * classic buckets included, when present).
+   *
+   * Serve it only when the scrape request's `Accept` header asks for
+   * `application/openmetrics-text;version=2.0.0`: a scraper asking for OpenMetrics 1.0 can't parse
+   * native histograms, serve it [[writeOpenMetrics100]] instead.
    *
    * The output should be served with the
    * `application/openmetrics-text; version=2.0.0; charset=utf-8` content type.
@@ -48,8 +91,10 @@ trait Prometheus[F[_]] {
    * Metrics in Prometheus protobuf format, histograms are written as native histograms (with
    * classic buckets included, when present).
    *
-   * This is the format Prometheus prefers when scraping native histograms. The output should be
-   * served with the
+   * This is the format Prometheus prefers when scraping native histograms. Serve it when the scrape
+   * request's `Accept` header asks for
+   * `application/vnd.google.protobuf;proto=io.prometheus.client.MetricFamily;encoding=delimited`.
+   * The output should be served with the
    * `application/vnd.google.protobuf; proto=io.prometheus.client.MetricFamily; encoding=delimited`
    * content type, see [[Prometheus.ProtobufContentType]].
    *
@@ -57,12 +102,6 @@ trait Prometheus[F[_]] {
    *   [[https://prometheus.io/docs/specs/native_histograms/]]
    */
   def writeProtobuf: F[Array[Byte]]
-
-  /**
-   * Same metrics as [[writeProtobuf]], expanded to human-readable protobuf text format, for
-   * debugging. Not meant to be scraped!
-   */
-  def debugProtobuf: F[String]
 }
 
 object Prometheus { prometheus =>
@@ -87,9 +126,6 @@ object Prometheus { prometheus =>
 
       override val writeProtobuf: F[Array[Byte]] =
         writeBytes(Formats.protobuf)
-
-      override val debugProtobuf: F[String] =
-        Sync[F].blocking(Formats.protobuf.toDebugString(collectorRegistry.scrape()))
 
       private object Formats {
         val text004: PrometheusTextFormatWriter =
@@ -136,8 +172,6 @@ object Prometheus { prometheus =>
           override def writeOpenMetrics200: F[String] = prometheus.writeOpenMetrics200
 
           override def writeProtobuf: F[Array[Byte]] = prometheus.writeProtobuf
-
-          override def debugProtobuf: F[String] = prometheus.debugProtobuf
         }
       }
 
