@@ -6,6 +6,7 @@ import io.prometheus.metrics.config.OpenMetrics2Properties
 import io.prometheus.metrics.expositionformats.{
   ExpositionFormatWriter,
   OpenMetrics2TextFormatWriter,
+  OpenMetricsTextFormatWriter,
   PrometheusProtobufWriter,
   PrometheusTextFormatWriter,
 }
@@ -22,6 +23,14 @@ trait Prometheus[F[_]] {
    * Metrics in Prometheus text format 0.0.4, histograms are written with classic buckets only
    */
   def write004: F[String]
+
+  /**
+   * Metrics in OpenMetrics 1.0 text format, histograms are written with classic buckets only.
+   *
+   * The output should be served with the
+   * `application/openmetrics-text; version=1.0.0; charset=utf-8` content type.
+   */
+  def writeOpenMetrics100: F[String]
 
   /**
    * Metrics in OpenMetrics 2.0 text format, histograms are written as native histograms (with
@@ -70,6 +79,9 @@ object Prometheus { prometheus =>
       override val write004: F[String] =
         write(Formats.text004)
 
+      override val writeOpenMetrics100: F[String] =
+        write(Formats.openMetrics100)
+
       override val writeOpenMetrics200: F[String] =
         write(Formats.openMetrics200)
 
@@ -82,6 +94,8 @@ object Prometheus { prometheus =>
       private object Formats {
         val text004: PrometheusTextFormatWriter =
           PrometheusTextFormatWriter.builder().setIncludeCreatedTimestamps(false).build()
+        val openMetrics100: OpenMetricsTextFormatWriter =
+          OpenMetricsTextFormatWriter.builder().setCreatedTimestampsEnabled(false).build()
         val openMetrics200: OpenMetrics2TextFormatWriter =
           OpenMetrics2TextFormatWriter
             .builder()
@@ -116,6 +130,8 @@ object Prometheus { prometheus =>
           override def registry: CollectorRegistry[F] = cachedRegistry
 
           override def write004: F[String] = prometheus.write004
+
+          override def writeOpenMetrics100: F[String] = prometheus.writeOpenMetrics100
 
           override def writeOpenMetrics200: F[String] = prometheus.writeOpenMetrics200
 
