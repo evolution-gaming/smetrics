@@ -31,7 +31,7 @@ object Dependencies {
   }
 
   object Sttp3 {
-    private val version = "3.11.0"
+    private val version = "3.11.1"
     val core = "com.softwaremill.sttp.client3" %% "core" % version
     val catsBackend = "com.softwaremill.sttp.client3" %% "cats" % version
   }
